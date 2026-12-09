@@ -37,7 +37,7 @@ converter_data_excel <- function(x) {
   ) %>% as.Date()
 }
 
-dados <- df_raw %>%
+dados_base <- df_raw %>%
   pivot_longer(
     cols = -c(Cidade, Categoria, Item, var),
     names_to = "data_str",
@@ -51,42 +51,52 @@ dados <- df_raw %>%
     Item = if_else(Item == "Óleo", "Óleo de soja", Item),
     Subtipo = case_when(
       Item == "Cesta" ~ "Total Cesta",
-      Item %in% c("Norte", "Sul", "Centro", "Leste", "Oeste") ~ "Zona / Canal",
+      Item %in% c("Norte", "Sul", "Centro", "Leste", "Oeste", "Aplicativos") ~ "Zona / Canal",
       Categoria == "Indicador" ~ "Indicador Socioeconômico",
       TRUE ~ "Item Alimentar"
     )
   ) %>%
   filter(!is.na(Data)) %>%
-  select(Cidade, Categoria, Subtipo, Item, var, Data, valor) %>%
-  arrange(Cidade, Categoria, Item, Data)
+  select(Cidade, Categoria, Subtipo, Item, var, Data, valor)
 
-# Calcula a série "Ano" (acumulado no ano frente a dez/ano anterior) para "Geral"
-geral_cesta <- dados %>%
-  filter(Cidade == "Geral", Categoria == "Preço", Item == "Cesta") %>%
-  arrange(Data) %>%
-  mutate(ano_num = year(Data))
+# Consolida "Geral" para as categorias que só existem por município
+# (Despesa, Participação, Ano, 12meses e Indicador), preservando os dados já existentes de Geral
+pares_existentes_geral <- dados_base %>%
+  filter(Cidade == "Geral") %>%
+  distinct(Categoria, Item)
 
-dez_anterior <- geral_cesta %>%
-  filter(month(Data) == 12) %>%
-  transmute(ano_num = ano_num + 1, base_dez = valor)
-
-geral_ano <- geral_cesta %>%
-  left_join(dez_anterior, by = "ano_num") %>%
+geral_complementar <- dados_base %>%
+  filter(
+    Cidade %in% c("Mossoró", "Angicos", "Caraúbas", "Pau dos Ferros"),
+    Subtipo != "Zona / Canal"
+  ) %>%
+  anti_join(pares_existentes_geral, by = c("Categoria", "Item")) %>%
+  group_by(Categoria, Subtipo, Item, Data) %>%
+  summarise(
+    valor = if (all(is.na(valor))) NA_real_ else mean(valor, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
   mutate(
-    Categoria = "Ano",
-    Subtipo = "Total Cesta",
-    var = "geral_a_cesta",
-    valor = (valor / base_dez) - 1
+    Cidade = "Geral",
+    var = paste0("geral_", tolower(gsub("[^A-Za-z0-9]", "_", Item)))
   ) %>%
   select(Cidade, Categoria, Subtipo, Item, var, Data, valor)
 
-dados <- bind_rows(dados, geral_ano)
+dados <- bind_rows(dados_base, geral_complementar) %>%
+  arrange(Cidade, Categoria, Item, Data)
 
 # Listas auxiliares e funções de formatação
-cidades_disp     <- c("Geral", "Mossoró", "Angicos", "Caraúbas", "Pau dos Ferros")
-cidades_ind_disp <- c("Mossoró", "Angicos", "Caraúbas", "Pau dos Ferros")
-datas_disp       <- sort(unique(dados$Data))
-itens_disp       <- sort(unique(dados$Item[dados$Subtipo == "Item Alimentar"]))
+cidades_disp <- c("Geral", "Mossoró", "Angicos", "Caraúbas", "Pau dos Ferros")
+datas_disp   <- sort(unique(dados$Data))
+itens_disp   <- sort(unique(dados$Item[dados$Subtipo == "Item Alimentar"]))
+
+cores_cidades <- c(
+  "Geral" = "#0B3D91",
+  "Mossoró" = "#1F77B4",
+  "Angicos" = "#2CA02C",
+  "Caraúbas" = "#FF7F0E",
+  "Pau dos Ferros" = "#9467BD"
+)
 
 fmt_brl <- function(x) {
   ifelse(is.na(x), "—", paste0("R$ ", formatC(x, format = "f", digits = 2, big.mark = ".", decimal.mark = ",")))
@@ -100,12 +110,13 @@ fmt_pct <- function(x) {
 # 2. INTERFACE DO DASHBOARD (UI)
 # ==============================================================================
 ui <- page_sidebar(
-  title = "ICBE (Índice Cesta Básica Essencial) - Laboratório de Engenharia Econômica/UFERSA",
+  title = "Observatório ICBE — Cesta Básica Essencial",
   theme = bs_theme(version = 5, bootswatch = "flatly", primary = "#1B4965"),
   
   sidebar = sidebar(
-    width = 280,
-    selectInput("cidade", "Localidade:", choices = cidades_disp, selected = "Mossoró"),
+    width = 250,
+    open = "desktop",
+    selectInput("cidade", "Localidade:", choices = cidades_disp, selected = "Geral"),
     selectInput(
       "mes_ref", "Mês de Referência:",
       choices = setNames(as.character(rev(datas_disp)), format(rev(datas_disp), "%m/%Y")),
@@ -133,12 +144,24 @@ ui <- page_sidebar(
         value_box(title = "Acumulado no Ano", value = textOutput("kpi_var_ano"), theme = "secondary"),
         value_box(title = "Acumulado 12 Meses", value = textOutput("kpi_var_12m"), theme = "warning")
       ),
-      layout_columns(
-        col_widths = c(7, 5),
-        card(card_header("Evolução da Cesta por Cidade (R$)"), plotlyOutput("plot_evolucao_cesta", height = "360px")),
-        card(card_header("Participação (%) no Mês"), plotlyOutput("plot_participacao", height = "360px"))
+      card(
+        full_screen = TRUE,
+        card_header("Evolução do Custo da Cesta por Cidade (R$)"),
+        plotlyOutput("plot_evolucao_cesta", height = "480px")
       ),
-      card(card_header("Variação Mensal (%) da Cesta"), plotlyOutput("plot_var_mensal", height = "250px"))
+      layout_columns(
+        col_widths = c(6, 6),
+        card(
+          full_screen = TRUE,
+          card_header("Participação (%) no Orçamento — Mês de Referência"),
+          plotlyOutput("plot_participacao", height = "450px")
+        ),
+        card(
+          full_screen = TRUE,
+          card_header("Variação Mensal (%) da Cesta na Localidade"),
+          plotlyOutput("plot_var_mensal", height = "450px")
+        )
+      )
     ),
     
     # --------------------------------------------------------------------------
@@ -147,7 +170,7 @@ ui <- page_sidebar(
     nav_panel(
       "Análise por Item",
       layout_columns(
-        col_widths = c(4, 8),
+        col_widths = c(3, 9),
         card(
           card_header("Filtros do Item"),
           selectInput("item_sel", "Produto:", choices = itens_disp, selected = "Carne"),
@@ -163,26 +186,34 @@ ui <- page_sidebar(
             )
           )
         ),
-        card(card_header("Evolução do Produto"), plotlyOutput("plot_item_evolucao", height = "360px"))
+        card(
+          full_screen = TRUE,
+          card_header("Evolução Comparativa do Produto"),
+          plotlyOutput("plot_item_evolucao", height = "480px")
+        )
       ),
-      card(card_header("Resumo dos Itens no Mês"), DTOutput("tabela_itens_mes"))
+      card(
+        full_screen = TRUE,
+        card_header(textOutput("titulo_tabela_itens")),
+        DTOutput("tabela_itens_mes")
+      )
     ),
     
     # --------------------------------------------------------------------------
-    # ABA 3: PODER DE COMPRA (POR CIDADE)
+    # ABA 3: PODER DE COMPRA (GERAL E POR CIDADE)
     # --------------------------------------------------------------------------
     nav_panel(
       "Poder de Compra",
       layout_columns(
         col_widths = c(4, 8),
         selectInput(
-          "cidade_ind", "Cidade (Indicadores Socioeconômicos):",
-          choices = cidades_ind_disp,
-          selected = "Mossoró"
+          "cidade_ind", "Localidade (Indicadores Socioeconômicos):",
+          choices = cidades_disp,
+          selected = "Geral"
         ),
         div(
           class = "text-muted small pt-4",
-          "Os indicadores abaixo são calculados individualmente para cada município pesquisado."
+          "Selecione 'Geral' para visualizar a média consolidada ou escolha um município específico."
         )
       ),
       layout_column_wrap(
@@ -209,8 +240,9 @@ ui <- page_sidebar(
         )
       ),
       card(
+        full_screen = TRUE,
         card_header("Evolução do Poder de Compra (em número de Cestas Básicas - CBEI)"),
-        plotlyOutput("plot_poder_compra", height = "420px")
+        plotlyOutput("plot_poder_compra", height = "520px")
       )
     )
   )
@@ -223,11 +255,9 @@ server <- function(input, output, session) {
   
   mes_data <- reactive(as.Date(input$mes_ref))
   
-  # Sincroniza o seletor de cidade da aba Poder de Compra quando o filtro global muda
+  # Sincroniza o seletor da aba Poder de Compra com o filtro global Localidade
   observeEvent(input$cidade, {
-    if (input$cidade %in% cidades_ind_disp) {
-      updateSelectInput(session, "cidade_ind", selected = input$cidade)
-    }
+    updateSelectInput(session, "cidade_ind", selected = input$cidade)
   })
   
   get_kpi <- function(cid, cat, itm, dt = mes_data()) {
@@ -243,43 +273,72 @@ server <- function(input, output, session) {
   output$kpi_var_ano <- renderText(fmt_pct(get_kpi(input$cidade, "Ano", "Cesta")))
   output$kpi_var_12m <- renderText(fmt_pct(get_kpi(input$cidade, "12meses", "Cesta")))
   
-  # --- Gráficos Visão Geral ---
+  # --- Gráfico 1: Evolução da Cesta ---
   output$plot_evolucao_cesta <- renderPlotly({
     df_p <- dados %>%
       filter(Categoria == "Preço", Item == "Cesta", Cidade %in% input$cidades_comp,
              Data >= input$periodo[1], Data <= input$periodo[2])
     
-    plot_ly(df_p, x = ~Data, y = ~valor, color = ~Cidade, type = "scatter", mode = "lines+markers",
-            hovertemplate = "<b>%{fullData.name}</b><br>Mês: %{x|%m/%Y}<br>Cesta: R$ %{y:.2f}<extra></extra>") %>%
-      layout(xaxis = list(title = ""), yaxis = list(title = "R$", tickprefix = "R$ "), hovermode = "x unified")
+    plot_ly(
+      df_p, x = ~Data, y = ~valor, color = ~Cidade, colors = cores_cidades,
+      type = "scatter", mode = "lines+markers",
+      line = list(width = 2.6), marker = list(size = 6),
+      hovertemplate = "<b>%{fullData.name}</b><br>Mês: %{x|%m/%Y}<br>Cesta: R$ %{y:.2f}<extra></extra>"
+    ) %>%
+      layout(
+        font = list(size = 13),
+        xaxis = list(title = "", showgrid = TRUE, gridcolor = "#F0F0F0"),
+        yaxis = list(title = "Valor da Cesta (R$)", tickprefix = "R$ ", gridcolor = "#F0F0F0"),
+        legend = list(orientation = "h", x = 0, y = 1.08),
+        margin = list(l = 65, r = 25, t = 45, b = 45),
+        hovermode = "x unified"
+      )
   })
   
+  # --- Gráfico 2: Participação (%) ---
   output$plot_participacao <- renderPlotly({
-    cid_part <- if (input$cidade == "Geral") "Mossoró" else input$cidade
     df_part <- dados %>%
-      filter(Cidade == cid_part, Categoria == "Participação", Data == mes_data()) %>%
+      filter(Cidade == input$cidade, Categoria == "Participação", Data == mes_data()) %>%
       arrange(valor)
     
     validate(need(nrow(df_part) > 0, "Sem dados de participação para este mês."))
     
-    plot_ly(df_part, x = ~valor * 100, y = ~reorder(Item, valor), type = "bar", orientation = "h",
-            hovertemplate = "<b>%{y}</b><br>Participação: %{x:.2f}%<extra></extra>") %>%
+    plot_ly(
+      df_part, x = ~valor * 100, y = ~reorder(Item, valor),
+      type = "bar", orientation = "h",
+      marker = list(color = "#1B4965"),
+      text = ~paste0(formatC(valor * 100, format = "f", digits = 1, decimal.mark = ","), "%"),
+      textposition = "outside",
+      hovertemplate = "<b>%{y}</b><br>Participação: %{x:.2f}%<extra></extra>"
+    ) %>%
       layout(
-        title = list(text = paste("Localidade:", cid_part), font = list(size = 12)),
-        xaxis = list(title = "%", ticksuffix = "%"),
-        yaxis = list(title = "")
+        font = list(size = 12),
+        title = list(text = paste("Localidade:", input$cidade), font = list(size = 13)),
+        xaxis = list(title = "Participação (%)", ticksuffix = "%", range = c(0, max(df_part$valor * 100, na.rm = TRUE) * 1.18)),
+        yaxis = list(title = ""),
+        margin = list(l = 95, r = 35, t = 40, b = 45)
       )
   })
   
+  # --- Gráfico 3: Variação Mensal (%) ---
   output$plot_var_mensal <- renderPlotly({
     df_v <- dados %>%
       filter(Cidade == input$cidade, Categoria == "Variação", Item == "Cesta",
              Data >= input$periodo[1], Data <= input$periodo[2], !is.na(valor)) %>%
       mutate(cor = if_else(valor >= 0, "#D9534F", "#2E8B57"))
     
-    plot_ly(df_v, x = ~Data, y = ~valor * 100, type = "bar", marker = list(color = ~cor),
-            hovertemplate = "Mês: %{x|%m/%Y}<br>Variação: %{y:.2f}%<extra></extra>") %>%
-      layout(xaxis = list(title = ""), yaxis = list(title = "%", ticksuffix = "%"))
+    plot_ly(
+      df_v, x = ~Data, y = ~valor * 100, type = "bar",
+      marker = list(color = ~cor),
+      hovertemplate = "Mês: %{x|%m/%Y}<br>Variação: %{y:.2f}%<extra></extra>"
+    ) %>%
+      layout(
+        font = list(size = 12),
+        title = list(text = paste("Localidade:", input$cidade), font = list(size = 13)),
+        xaxis = list(title = ""),
+        yaxis = list(title = "Variação Mensal (%)", ticksuffix = "%", gridcolor = "#F0F0F0"),
+        margin = list(l = 60, r = 20, t = 40, b = 45)
+      )
   })
   
   # --- Aba 2: Análise por Item ---
@@ -291,24 +350,34 @@ server <- function(input, output, session) {
     is_pct <- input$metrica_item %in% c("Participação", "Variação", "Ano", "12meses")
     y_vals <- if (is_pct) df_i$valor * 100 else df_i$valor
     
-    plot_ly(df_i, x = ~Data, y = y_vals, color = ~Cidade, type = "scatter", mode = "lines+markers") %>%
+    plot_ly(
+      df_i, x = ~Data, y = y_vals, color = ~Cidade, colors = cores_cidades,
+      type = "scatter", mode = "lines+markers",
+      line = list(width = 2.6), marker = list(size = 6)
+    ) %>%
       layout(
-        xaxis = list(title = ""),
+        font = list(size = 13),
+        xaxis = list(title = "", gridcolor = "#F0F0F0"),
         yaxis = list(
           title = input$metrica_item,
           tickprefix = if (!is_pct) "R$ " else "",
-          ticksuffix = if (is_pct) "%" else ""
+          ticksuffix = if (is_pct) "%" else "",
+          gridcolor = "#F0F0F0"
         ),
+        legend = list(orientation = "h", x = 0, y = 1.08),
+        margin = list(l = 65, r = 25, t = 45, b = 45),
         hovermode = "x unified"
       )
   })
   
+  output$titulo_tabela_itens <- renderText({
+    paste0("Resumo dos Itens no Mês — ", input$cidade, " (", format(mes_data(), "%m/%Y"), ")")
+  })
+  
   output$tabela_itens_mes <- renderDT({
-    cid_tab <- if (input$cidade == "Geral") "Mossoró" else input$cidade
-    
     df_t <- dados %>%
       filter(
-        Cidade == cid_tab,
+        Cidade == input$cidade,
         Subtipo == "Item Alimentar",
         Data == mes_data(),
         Categoria %in% c("Preço", "Despesa", "Participação", "Variação", "Ano", "12meses")
@@ -358,7 +427,7 @@ server <- function(input, output, session) {
       )
   })
   
-  # --- Aba 3: Poder de Compra (4 Caixas + Gráfico de 3 Indicadores) ---
+  # --- Aba 3: Poder de Compra ---
   output$kpi_cbef      <- renderText(fmt_brl(get_kpi(input$cidade_ind, "Indicador", "Cesta Básica Essencial Familiar - CBEF")))
   output$kpi_renda_nec <- renderText(fmt_brl(get_kpi(input$cidade_ind, "Indicador", "Renda familiar necessária")))
   output$kpi_cbei_sm   <- renderText(fmt_pct(get_kpi(input$cidade_ind, "Indicador", "% Cesta Básica Essencial Individual sobre SM")))
@@ -393,13 +462,17 @@ server <- function(input, output, session) {
       colors = c("#1B4965", "#2E8B57", "#E07A5F"),
       type = "scatter",
       mode = "lines+markers",
+      line = list(width = 2.8),
+      marker = list(size = 6),
       hovertemplate = "<b>%{fullData.name}</b><br>Mês: %{x|%m/%Y}<br>Cestas (CBEI): %{y:.2f}<extra></extra>"
     ) %>%
       layout(
-        title = list(text = paste("Município:", input$cidade_ind), font = list(size = 13)),
-        xaxis = list(title = ""),
-        yaxis = list(title = "Número de Cestas (CBEI)"),
-        legend = list(orientation = "h", y = -0.18),
+        font = list(size = 13),
+        title = list(text = paste("Localidade:", input$cidade_ind), font = list(size = 14)),
+        xaxis = list(title = "", gridcolor = "#F0F0F0"),
+        yaxis = list(title = "Número de Cestas (CBEI)", gridcolor = "#F0F0F0"),
+        legend = list(orientation = "h", x = 0, y = 1.08),
+        margin = list(l = 65, r = 25, t = 55, b = 45),
         hovermode = "x unified"
       )
   })
