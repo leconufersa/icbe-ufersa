@@ -6,11 +6,6 @@
 #PACOTES E BIBLIOTECAS
 # ==============================================================================
 
-install.packages(c(
-  "shiny", "bslib", "readxl", "dplyr", "tidyr",
-  "stringr", "lubridate", "plotly", "DT", "scales"
-))
-
 library(shiny)
 library(bslib)
 library(readxl)
