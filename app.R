@@ -140,6 +140,16 @@ ui <- page_sidebar(
         gap: 1.25rem;
         margin-top: 0.25rem;
       }
+      .texto-institucional p {
+        text-align: justify;
+        line-height: 1.65;
+        font-size: 1rem;
+        margin-bottom: 1rem;
+      }
+      .texto-institucional ul {
+        line-height: 1.75;
+        font-size: 1rem;
+      }
     "))
   ),
 
@@ -199,7 +209,7 @@ ui <- page_sidebar(
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 2: ANÁLISE POR ITEM (TABELA -> GRÁFICO -> FILTRO HORIZONTAL ABAIXO)
+    # ABA 2: ANÁLISE POR ITEM
     # --------------------------------------------------------------------------
     nav_panel(
       "Análise por Item",
@@ -270,6 +280,51 @@ ui <- page_sidebar(
         fillable = FALSE,
         card_header("Evolução do Poder de Compra (em número de Cestas Básicas - CBEI)"),
         plotlyOutput("plot_poder_compra", height = "500px")
+      )
+    ),
+
+    # --------------------------------------------------------------------------
+    # ABA 4: INFORMAÇÕES
+    # --------------------------------------------------------------------------
+    nav_panel(
+      "Informações",
+      card(
+        fillable = FALSE,
+        card_header("Sobre o Projeto Índice Cesta Básica Essencial (ICBE)"),
+        div(
+          class = "texto-institucional p-2",
+          p("O projeto de extensão Índice Cesta Básica Essencial desenvolve um indicador que monitora o custo da cesta básica — conforme Decreto-Lei 399/1938 — nos municípios de Mossoró, Angicos, Caraúbas e Pau dos Ferros, onde a Universidade Federal Rural do Semi-Árido está presente. O objetivo é fornecer informações sobre o principal componente do orçamento familiar, além de subsidiar comparações do custo de vida entre cidades. A coleta ocorre mensalmente em 16 estabelecimentos de autosserviço em Mossoró, distribuídos em 05 zonas, com limite de 3 estabelecimentos por rede. Nos demais municípios são pesquisados três estabelecimentos. São elaborados também indicadores de poder de compra e um comparativo com outras cidades nordestinas que realizam pesquisa similar."),
+          p("São coletadas informações em estabelecimentos comerciais de autosserviço com venda de mercadorias variadas referentes aos produtos definidos no Decreto-Lei 399/1938 que compõem a cesta básica essencial. A Cesta estimada para o consumo mensal de um indivíduo adulto é composta pelos itens: carne bovina, leite integral, feijão carioca, arroz parboilizado, farinha de mandioca, tomate, pão francês, café em pó, banana prata, açúcar cristal, óleo de soja, margarina."),
+          p("Entre as informações presentes nos boletins destacam-se gasto mensal, preço médio, variações mensais, anual e acumulada no ano de cada item da cesta. Além disso, são elaborados indicadores de poder de compra e um comparativo com outras cidades nordestinas que realizam o mesmo levantamento."),
+          p("A iniciativa é conduzida pelo Laboratório de Engenharia Econômica (LECON), vinculado ao curso de Engenharia de Produção do Departamento de Engenharias e Ciências Ambientais (DECAM). A equipe acadêmica é composta por:"),
+          tags$ul(
+            tags$li(tags$strong("Prof. Dr. Thiago Costa Carvalho"), " – Coordenador Geral"),
+            tags$li(tags$strong("Prof.ª Dra. Cristiane de Mesquita Tabosa"), " - Campus Mossoró"),
+            tags$li(tags$strong("Prof. Dr. José Alderir da Silva"), " - Campus Angicos"),
+            tags$li(tags$strong("Prof. Dr. Fabiano da Costa Dantas"), " - Campus Caraúbas"),
+            tags$li(tags$strong("Prof. Dr. Anderson Queiroz Lemos"), " - Campus Pau dos Ferros")
+          ),
+          tags$hr(),
+          tags$h6(tags$strong("Informações e Contatos:")),
+          tags$ul(
+            tags$li(
+              "Site oficial: ",
+              tags$a(
+                href = "https://engproducao.ufersa.edu.br/icbe/",
+                target = "_blank",
+                "https://engproducao.ufersa.edu.br/icbe/"
+              )
+            ),
+            tags$li(
+              "Instagram: ",
+              tags$a(
+                href = "https://www.instagram.com/lecon_ufersa/",
+                target = "_blank",
+                "https://www.instagram.com/lecon_ufersa/"
+              )
+            )
+          )
+        )
       )
     )
   )
