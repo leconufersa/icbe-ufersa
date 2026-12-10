@@ -400,7 +400,7 @@ server <- function(input, output, session) {
 
   # --- Aba 2: Análise por Item ---
   output$titulo_tabela_itens <- renderText({
-    paste0("Detalhamento da cesta no Mês — ", input$cidade, " (", format(mes_data(), "%m/%Y"), ")")
+    paste0("Resumo dos Itens no Mês — ", input$cidade, " (", format(mes_data(), "%m/%Y"), ")")
   })
 
   output$tabela_itens_mes <- renderDT({
@@ -419,7 +419,7 @@ server <- function(input, output, session) {
         Participação = 1
       ) %>%
       select(
-        Produto,
+        Item,
         Preço,
         Despesa,
         Participação,
