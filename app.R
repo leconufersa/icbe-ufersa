@@ -134,6 +134,12 @@ ui <- page_sidebar(
       .card {
         margin-bottom: 1.1rem !important;
       }
+      .seletor-horizontal-grafico .shiny-options-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.25rem;
+        margin-top: 0.25rem;
+      }
     "))
   ),
 
@@ -172,20 +178,23 @@ ui <- page_sidebar(
       card(
         full_screen = TRUE,
         fillable = FALSE,
-        card_header("Evolução do Custo da Cesta por Cidade (R$)"),
-        plotlyOutput("plot_evolucao_cesta", height = "460px")
-      ),
-      card(
-        full_screen = TRUE,
-        fillable = FALSE,
-        card_header("Participação (%) de Cada Item no Orçamento — Mês de Referência"),
-        plotlyOutput("plot_participacao", height = "520px")
-      ),
-      card(
-        full_screen = TRUE,
-        fillable = FALSE,
-        card_header("Variação Mensal (%) da Cesta na Localidade"),
-        plotlyOutput("plot_var_mensal", height = "420px")
+        card_header(textOutput("titulo_grafico_cesta")),
+        div(
+          class = "seletor-horizontal-grafico pb-2 border-bottom mb-2",
+          radioButtons(
+            "metrica_cesta",
+            label = "Exibir evolução de:",
+            choices = c(
+              "Preço (R$)" = "Preço",
+              "Variação mensal (%)" = "Variação",
+              "Acumulado no ano (%)" = "Ano",
+              "Acumulado 12 meses (%)" = "12meses"
+            ),
+            selected = "Preço",
+            inline = TRUE
+          )
+        ),
+        plotlyOutput("plot_evolucao_cesta", height = "520px")
       )
     ),
 
@@ -286,71 +295,51 @@ server <- function(input, output, session) {
   output$kpi_var_ano <- renderText(fmt_pct(get_kpi(input$cidade, "Ano", "Cesta")))
   output$kpi_var_12m <- renderText(fmt_pct(get_kpi(input$cidade, "12meses", "Cesta")))
 
-  # --- Gráfico 1: Evolução da Cesta ---
+  # --- Gráfico Principal da Visão Geral ---
+  rotulo_metrica_cesta <- reactive({
+    switch(
+      input$metrica_cesta,
+      "Preço"    = "Valor da Cesta (R$)",
+      "Variação" = "Variação Mensal (%)",
+      "Ano"      = "Acumulado no Ano (%)",
+      "12meses"  = "Acumulado em 12 Meses (%)"
+    )
+  })
+
+  output$titulo_grafico_cesta <- renderText({
+    paste0("Evolução da Cesta por Cidade — ", rotulo_metrica_cesta())
+  })
+
   output$plot_evolucao_cesta <- renderPlotly({
     df_p <- dados %>%
-      filter(Categoria == "Preço", Item == "Cesta", Cidade %in% input$cidades_comp,
+      filter(Categoria == input$metrica_cesta, Item == "Cesta", Cidade %in% input$cidades_comp,
              Data >= input$periodo[1], Data <= input$periodo[2], !is.na(valor))
 
+    is_pct <- input$metrica_cesta %in% c("Variação", "Ano", "12meses")
+    y_vals <- if (is_pct) df_p$valor * 100 else df_p$valor
+
     plot_ly(
-      df_p, x = ~Data, y = ~valor, color = ~Cidade, colors = cores_cidades,
+      df_p, x = ~Data, y = y_vals, color = ~Cidade, colors = cores_cidades,
       type = "scatter", mode = "lines+markers",
       line = list(width = 2.6), marker = list(size = 6),
-      hovertemplate = "<b>%{fullData.name}</b><br>Mês: %{x|%m/%Y}<br>Cesta: R$ %{y:.2f}<extra></extra>"
+      hovertemplate = if (is_pct) {
+        "<b>%{fullData.name}</b><br>Mês: %{x|%m/%Y}<br>Valor: %{y:.2f}%<extra></extra>"
+      } else {
+        "<b>%{fullData.name}</b><br>Mês: %{x|%m/%Y}<br>Cesta: R$ %{y:.2f}<extra></extra>"
+      }
     ) %>%
       layout(
         font = list(size = 13),
         xaxis = list(title = "", showgrid = TRUE, gridcolor = "#F0F0F0"),
-        yaxis = list(title = list(text = "Valor da Cesta (R$)", standoff = 14), tickprefix = "R$ ", gridcolor = "#F0F0F0"),
+        yaxis = list(
+          title = list(text = rotulo_metrica_cesta(), standoff = 14),
+          tickprefix = if (!is_pct) "R$ " else "",
+          ticksuffix = if (is_pct) "%" else "",
+          gridcolor = "#F0F0F0"
+        ),
         legend = list(orientation = "h", x = 0, y = 1.13),
         margin = list(l = 90, r = 25, t = 55, b = 45),
         hovermode = "x unified"
-      )
-  })
-
-  # --- Gráfico 2: Participação (%) ---
-  output$plot_participacao <- renderPlotly({
-    df_part <- dados %>%
-      filter(Cidade == input$cidade, Categoria == "Participação", Data == mes_data()) %>%
-      arrange(valor)
-
-    validate(need(nrow(df_part) > 0, "Sem dados de participação para este mês."))
-
-    plot_ly(
-      df_part, x = ~valor * 100, y = ~reorder(Item, valor),
-      type = "bar", orientation = "h",
-      marker = list(color = "#1B4965"),
-      text = ~paste0(formatC(valor * 100, format = "f", digits = 2, decimal.mark = ","), "%"),
-      textposition = "outside",
-      hovertemplate = "<b>%{y}</b><br>Participação: %{x:.2f}%<extra></extra>"
-    ) %>%
-      layout(
-        font = list(size = 13),
-        title = list(text = paste("Localidade:", input$cidade), font = list(size = 14)),
-        xaxis = list(title = "Participação (%)", ticksuffix = "%", range = c(0, max(df_part$valor * 100, na.rm = TRUE) * 1.15)),
-        yaxis = list(title = "", tickfont = list(size = 13)),
-        margin = list(l = 120, r = 50, t = 50, b = 45)
-      )
-  })
-
-  # --- Gráfico 3: Variação Mensal (%) ---
-  output$plot_var_mensal <- renderPlotly({
-    df_v <- dados %>%
-      filter(Cidade == input$cidade, Categoria == "Variação", Item == "Cesta",
-             Data >= input$periodo[1], Data <= input$periodo[2], !is.na(valor)) %>%
-      mutate(cor = if_else(valor >= 0, "#D9534F", "#2E8B57"))
-
-    plot_ly(
-      df_v, x = ~Data, y = ~valor * 100, type = "bar",
-      marker = list(color = ~cor),
-      hovertemplate = "Mês: %{x|%m/%Y}<br>Variação: %{y:.2f}%<extra></extra>"
-    ) %>%
-      layout(
-        font = list(size = 13),
-        title = list(text = paste("Localidade:", input$cidade), font = list(size = 14)),
-        xaxis = list(title = ""),
-        yaxis = list(title = list(text = "Variação Mensal (%)", standoff = 14), ticksuffix = "%", gridcolor = "#F0F0F0"),
-        margin = list(l = 85, r = 25, t = 50, b = 45)
       )
   })
 
