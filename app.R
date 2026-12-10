@@ -190,16 +190,28 @@ ui <- page_sidebar(
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 2: ANÁLISE POR ITEM
+    # ABA 2: ANÁLISE POR ITEM (TABELA -> GRÁFICO -> FILTRO HORIZONTAL ABAIXO)
     # --------------------------------------------------------------------------
     nav_panel(
       "Análise por Item",
-      layout_columns(
-        col_widths = c(3, 9),
-        card(
-          fillable = FALSE,
-          card_header("Filtros do Item"),
-          selectInput("item_sel", "Produto:", choices = itens_disp, selected = "Carne"),
+      card(
+        full_screen = TRUE,
+        fillable = FALSE,
+        card_header(textOutput("titulo_tabela_itens")),
+        DTOutput("tabela_itens_mes")
+      ),
+      card(
+        full_screen = TRUE,
+        fillable = FALSE,
+        card_header(textOutput("titulo_grafico_item")),
+        plotlyOutput("plot_item_evolucao", height = "480px")
+      ),
+      card(
+        fillable = FALSE,
+        card_header("Filtros do Item"),
+        layout_columns(
+          col_widths = c(6, 6),
+          selectInput("item_sel", "Produto:", choices = itens_disp, selected = "Carne", width = "100%"),
           selectInput(
             "metrica_item", "Tipo de Informação:",
             choices = c(
@@ -208,26 +220,15 @@ ui <- page_sidebar(
               "Variação anual" = "Ano",
               "Variação em 12 meses" = "12meses"
             ),
-            selected = "Preço"
+            selected = "Preço",
+            width = "100%"
           )
-        ),
-        card(
-          full_screen = TRUE,
-          fillable = FALSE,
-          card_header(textOutput("titulo_tabela_itens")),
-          DTOutput("tabela_itens_mes")
         )
-      ),
-      card(
-        full_screen = TRUE,
-        fillable = FALSE,
-        card_header(textOutput("titulo_grafico_item")),
-        plotlyOutput("plot_item_evolucao", height = "480px")
       )
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 3: PODER DE COMPRA (CONTROLADA PELA LOCALIDADE LATERAL)
+    # ABA 3: PODER DE COMPRA
     # --------------------------------------------------------------------------
     nav_panel(
       "Poder de Compra",
@@ -485,7 +486,7 @@ server <- function(input, output, session) {
       )
   })
 
-  # --- Aba 3: Poder de Compra (responde diretamente ao input$cidade) ---
+  # --- Aba 3: Poder de Compra ---
   output$kpi_cbef      <- renderText(fmt_brl(get_kpi(input$cidade, "Indicador", "Cesta Básica Essencial Familiar - CBEF")))
   output$kpi_renda_nec <- renderText(fmt_brl(get_kpi(input$cidade, "Indicador", "Renda familiar necessária")))
   output$kpi_cbei_sm   <- renderText(fmt_pct(get_kpi(input$cidade, "Indicador", "% Cesta Básica Essencial Individual sobre SM")))
