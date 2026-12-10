@@ -209,10 +209,10 @@ ui <- page_sidebar(
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 2: ANÁLISE POR ITEM
+    # ABA 2: ANÁLISE POR PRODUTO
     # --------------------------------------------------------------------------
     nav_panel(
-      "Análise por Item",
+      "Análise por produto",
       card(
         full_screen = TRUE,
         fillable = FALSE,
@@ -227,7 +227,7 @@ ui <- page_sidebar(
       ),
       card(
         fillable = FALSE,
-        card_header("Filtros do Item"),
+        card_header("Filtros do produto"),
         layout_columns(
           col_widths = c(6, 6),
           selectInput("item_sel", "Produto:", choices = itens_disp, selected = "Carne", width = "100%"),
@@ -247,10 +247,10 @@ ui <- page_sidebar(
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 3: PODER DE COMPRA
+    # ABA 3: INDICADORES
     # --------------------------------------------------------------------------
     nav_panel(
-      "Poder de Compra",
+      "Indicadores",
       layout_column_wrap(
         width = 1/4,
         fill = FALSE,
@@ -293,7 +293,7 @@ ui <- page_sidebar(
         card_header("Sobre o Projeto Índice Cesta Básica Essencial (ICBE)"),
         div(
           class = "texto-institucional p-2",
-          p("O projeto de extensão Índice Cesta Básica Essencial desenvolve um indicador que monitora o custo da cesta básica — conforme Decreto-Lei 399/1938 — nos municípios de Mossoró, Angicos, Caraúbas e Pau dos Ferros, onde a Universidade Federal Rural do Semi-Árido está presente. O objetivo é fornecer informações sobre o principal componente do orçamento familiar, além de subsidiar comparações do custo de vida entre cidades. A coleta ocorre mensalmente em 16 estabelecimentos de autosserviço em Mossoró, distribuídos em 05 zonas, com limite de 3 estabelecimentos por rede. Nos demais municípios são pesquisados três estabelecimentos. São elaborados também indicadores de poder de compra e um comparativo com outras cidades nordestinas que realizam pesquisa similar."),
+          p("O projeto de extensão Índice Cesta Básica Essencial desenvolve um indicador que monitora o custo da cesta básica — conforme Decreto-Lei 399/1938 — nos municípios de Mossoró, Angicos, Caraúbas e Pau dos Ferros, onde a Universidade Federal Rural do Semi-Árido está presente. O objetivo é fornecer informações sobre o principal componente do orçamento familiar, além de subsidiar comparações do custo de vida entre cidades. A coleta ocorre mensalmente em 30 estabelecimentos de autosserviço distribuídos entre municípios. São elaborados também indicadores de poder de compra e um comparativo com outras cidades nordestinas que realizam pesquisa similar."),
           p("São coletadas informações em estabelecimentos comerciais de autosserviço com venda de mercadorias variadas referentes aos produtos definidos no Decreto-Lei 399/1938 que compõem a cesta básica essencial. A Cesta estimada para o consumo mensal de um indivíduo adulto é composta pelos itens: carne bovina, leite integral, feijão carioca, arroz parboilizado, farinha de mandioca, tomate, pão francês, café em pó, banana prata, açúcar cristal, óleo de soja, margarina."),
           p("Entre as informações presentes nos boletins destacam-se gasto mensal, preço médio, variações mensais, anual e acumulada no ano de cada item da cesta. Além disso, são elaborados indicadores de poder de compra e um comparativo com outras cidades nordestinas que realizam o mesmo levantamento."),
           p("A iniciativa é conduzida pelo Laboratório de Engenharia Econômica (LECON), vinculado ao curso de Engenharia de Produção do Departamento de Engenharias e Ciências Ambientais (DECAM). A equipe acadêmica é composta por:"),
