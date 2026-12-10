@@ -110,7 +110,7 @@ fmt_pct <- function(x) {
 ui <- page_sidebar(
   title = "Índice Cesta Básica Essencial (ICBE) - Laboratório de Engenharia Econômica/UFERSA",
   theme = bs_theme(version = 5, bootswatch = "flatly", primary = "#1B4965"),
-  fillable = FALSE, # <-- IMPEDE QUE O NAVEGADOR ESPREMA OS GRÁFICOS VERTICALMENTE
+  fillable = FALSE,
 
   tags$head(
     tags$style(HTML("
@@ -190,10 +190,16 @@ ui <- page_sidebar(
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 2: ANÁLISE POR ITEM
+    # ABA 2: ANÁLISE POR ITEM (TABELA ACIMA, GRÁFICO ABAIXO)
     # --------------------------------------------------------------------------
     nav_panel(
       "Análise por Item",
+      card(
+        full_screen = TRUE,
+        fillable = FALSE,
+        card_header(textOutput("titulo_tabela_itens")),
+        DTOutput("tabela_itens_mes")
+      ),
       layout_columns(
         col_widths = c(3, 9),
         card(
@@ -218,12 +224,6 @@ ui <- page_sidebar(
           card_header("Evolução Comparativa do Produto"),
           plotlyOutput("plot_item_evolucao", height = "460px")
         )
-      ),
-      card(
-        full_screen = TRUE,
-        fillable = FALSE,
-        card_header(textOutput("titulo_tabela_itens")),
-        DTOutput("tabela_itens_mes")
       )
     ),
 
@@ -371,34 +371,6 @@ server <- function(input, output, session) {
   })
 
   # --- Aba 2: Análise por Item ---
-  output$plot_item_evolucao <- renderPlotly({
-    df_i <- dados %>%
-      filter(Categoria == input$metrica_item, Item == input$item_sel, Cidade %in% input$cidades_comp,
-             Data >= input$periodo[1], Data <= input$periodo[2], !is.na(valor))
-
-    is_pct <- input$metrica_item %in% c("Participação", "Variação", "Ano", "12meses")
-    y_vals <- if (is_pct) df_i$valor * 100 else df_i$valor
-
-    plot_ly(
-      df_i, x = ~Data, y = y_vals, color = ~Cidade, colors = cores_cidades,
-      type = "scatter", mode = "lines+markers",
-      line = list(width = 2.6), marker = list(size = 6)
-    ) %>%
-      layout(
-        font = list(size = 13),
-        xaxis = list(title = "", gridcolor = "#F0F0F0"),
-        yaxis = list(
-          title = list(text = input$metrica_item, standoff = 14),
-          tickprefix = if (!is_pct) "R$ " else "",
-          ticksuffix = if (is_pct) "%" else "",
-          gridcolor = "#F0F0F0"
-        ),
-        legend = list(orientation = "h", x = 0, y = 1.13),
-        margin = list(l = 90, r = 25, t = 55, b = 45),
-        hovermode = "x unified"
-      )
-  })
-
   output$titulo_tabela_itens <- renderText({
     paste0("Resumo dos Itens no Mês — ", input$cidade, " (", format(mes_data(), "%m/%Y"), ")")
   })
@@ -453,6 +425,34 @@ server <- function(input, output, session) {
         c("Participação", "Variação Mensal", "Variação no Ano", "Variação em 12 Meses"),
         digits = 2,
         dec.mark = ","
+      )
+  })
+
+  output$plot_item_evolucao <- renderPlotly({
+    df_i <- dados %>%
+      filter(Categoria == input$metrica_item, Item == input$item_sel, Cidade %in% input$cidades_comp,
+             Data >= input$periodo[1], Data <= input$periodo[2], !is.na(valor))
+
+    is_pct <- input$metrica_item %in% c("Participação", "Variação", "Ano", "12meses")
+    y_vals <- if (is_pct) df_i$valor * 100 else df_i$valor
+
+    plot_ly(
+      df_i, x = ~Data, y = y_vals, color = ~Cidade, colors = cores_cidades,
+      type = "scatter", mode = "lines+markers",
+      line = list(width = 2.6), marker = list(size = 6)
+    ) %>%
+      layout(
+        font = list(size = 13),
+        xaxis = list(title = "", gridcolor = "#F0F0F0"),
+        yaxis = list(
+          title = list(text = input$metrica_item, standoff = 14),
+          tickprefix = if (!is_pct) "R$ " else "",
+          ticksuffix = if (is_pct) "%" else "",
+          gridcolor = "#F0F0F0"
+        ),
+        legend = list(orientation = "h", x = 0, y = 1.13),
+        margin = list(l = 90, r = 25, t = 55, b = 45),
+        hovermode = "x unified"
       )
   })
 
