@@ -349,7 +349,7 @@ server <- function(input, output, session) {
   })
 
   output$tabela_itens_mes <- renderDT({
-    # Linha 1: Resumo da Cesta Total
+    # Linha 1: Resumo da Cesta Total (com Participação = 100%)
     df_cesta_row <- dados %>%
       filter(
         Cidade == input$cidade,
@@ -359,23 +359,27 @@ server <- function(input, output, session) {
       ) %>%
       select(Item, Categoria, valor) %>%
       pivot_wider(names_from = Categoria, values_from = valor) %>%
-      mutate(Despesa = Preço) %>%
+      mutate(
+        Despesa = Preço,
+        Participação = 1
+      ) %>%
       select(
         Item,
         Preço,
         Despesa,
+        Participação,
         `Variação Mensal` = Variação,
         `Variação no Ano` = Ano,
         `Variação em 12 Meses` = `12meses`
       )
 
-    # Linhas seguintes: Itens Alimentares (sem a coluna Participação)
+    # Linhas seguintes: Itens Alimentares (com Participação %)
     df_itens_rows <- dados %>%
       filter(
         Cidade == input$cidade,
         Subtipo == "Item Alimentar",
         Data == mes_data(),
-        Categoria %in% c("Preço", "Despesa", "Variação", "Ano", "12meses")
+        Categoria %in% c("Preço", "Despesa", "Participação", "Variação", "Ano", "12meses")
       ) %>%
       select(Item, Categoria, valor) %>%
       pivot_wider(names_from = Categoria, values_from = valor) %>%
@@ -384,6 +388,7 @@ server <- function(input, output, session) {
         Item,
         Preço,
         Despesa,
+        Participação,
         `Variação Mensal` = Variação,
         `Variação no Ano` = Ano,
         `Variação em 12 Meses` = `12meses`
@@ -398,6 +403,7 @@ server <- function(input, output, session) {
           th(rowspan = 2, "Item"),
           th(rowspan = 2, "Preço"),
           th(rowspan = 2, "Despesa"),
+          th(rowspan = 2, "Participação"),
           th(colspan = 3, style = "text-align: center; border-bottom: 1px solid #ddd;", "Variação")
         ),
         tr(
@@ -416,7 +422,7 @@ server <- function(input, output, session) {
     ) %>%
       formatCurrency(c("Preço", "Despesa"), currency = "R$ ", mark = ".", dec.mark = ",") %>%
       formatPercentage(
-        c("Variação Mensal", "Variação no Ano", "Variação em 12 Meses"),
+        c("Participação", "Variação Mensal", "Variação no Ano", "Variação em 12 Meses"),
         digits = 2,
         dec.mark = ","
       ) %>%
