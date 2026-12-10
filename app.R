@@ -216,13 +216,13 @@ ui <- page_sidebar(
       card(
         full_screen = TRUE,
         fillable = FALSE,
-        card_header(textOutput("titulo_tabela_produtos")),
-        DTOutput("tabela_produtos_mes")
+        card_header(textOutput("titulo_tabela_itens")),
+        DTOutput("tabela_itens_mes")
       ),
       card(
         full_screen = TRUE,
         fillable = FALSE,
-        card_header(textOutput("titulo_grafico_produto")),
+        card_header(textOutput("titulo_grafico_itens")),
         plotlyOutput("plot_item_evolucao", height = "480px")
       ),
       card(
