@@ -190,18 +190,12 @@ ui <- page_sidebar(
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 2: ANÁLISE POR ITEM (TABELA + FILTRO LADO A LADO, GRÁFICO ABAIXO)
+    # ABA 2: ANÁLISE POR ITEM (FILTRO À ESQUERDA, TABELA À DIREITA, GRÁFICO ABAIXO)
     # --------------------------------------------------------------------------
     nav_panel(
       "Análise por Item",
       layout_columns(
-        col_widths = c(9, 3),
-        card(
-          full_screen = TRUE,
-          fillable = FALSE,
-          card_header(textOutput("titulo_tabela_itens")),
-          DTOutput("tabela_itens_mes")
-        ),
+        col_widths = c(3, 9),
         card(
           fillable = FALSE,
           card_header("Filtros do Item"),
@@ -217,6 +211,12 @@ ui <- page_sidebar(
               "Variação 12 Meses (%)" = "12meses"
             )
           )
+        ),
+        card(
+          full_screen = TRUE,
+          fillable = FALSE,
+          card_header(textOutput("titulo_tabela_itens")),
+          DTOutput("tabela_itens_mes")
         )
       ),
       card(
@@ -376,12 +376,33 @@ server <- function(input, output, session) {
   })
 
   output$tabela_itens_mes <- renderDT({
-    df_t <- dados %>%
+    # Linha 1: Resumo da Cesta Total
+    df_cesta_row <- dados %>%
+      filter(
+        Cidade == input$cidade,
+        Subtipo == "Total Cesta",
+        Data == mes_data(),
+        Categoria %in% c("Preço", "Variação", "Ano", "12meses")
+      ) %>%
+      select(Item, Categoria, valor) %>%
+      pivot_wider(names_from = Categoria, values_from = valor) %>%
+      mutate(Despesa = Preço) %>%
+      select(
+        Item,
+        Preço,
+        Despesa,
+        `Variação Mensal` = Variação,
+        `Variação no Ano` = Ano,
+        `Variação em 12 Meses` = `12meses`
+      )
+
+    # Linhas seguintes: Itens Alimentares (sem a coluna Participação)
+    df_itens_rows <- dados %>%
       filter(
         Cidade == input$cidade,
         Subtipo == "Item Alimentar",
         Data == mes_data(),
-        Categoria %in% c("Preço", "Despesa", "Participação", "Variação", "Ano", "12meses")
+        Categoria %in% c("Preço", "Despesa", "Variação", "Ano", "12meses")
       ) %>%
       select(Item, Categoria, valor) %>%
       pivot_wider(names_from = Categoria, values_from = valor) %>%
@@ -390,11 +411,12 @@ server <- function(input, output, session) {
         Item,
         Preço,
         Despesa,
-        Participação,
         `Variação Mensal` = Variação,
         `Variação no Ano` = Ano,
         `Variação em 12 Meses` = `12meses`
       )
+
+    df_t <- bind_rows(df_cesta_row, df_itens_rows)
 
     cabecalho <- withTags(table(
       class = "display",
@@ -403,7 +425,6 @@ server <- function(input, output, session) {
           th(rowspan = 2, "Item"),
           th(rowspan = 2, "Preço"),
           th(rowspan = 2, "Despesa"),
-          th(rowspan = 2, "Participação"),
           th(colspan = 3, style = "text-align: center; border-bottom: 1px solid #ddd;", "Variação")
         ),
         tr(
@@ -418,13 +439,19 @@ server <- function(input, output, session) {
       df_t,
       container = cabecalho,
       rownames = FALSE,
-      options = list(pageLength = 12, dom = "t", scrollX = TRUE)
+      options = list(pageLength = 15, dom = "t", scrollX = TRUE)
     ) %>%
       formatCurrency(c("Preço", "Despesa"), currency = "R$ ", mark = ".", dec.mark = ",") %>%
       formatPercentage(
-        c("Participação", "Variação Mensal", "Variação no Ano", "Variação em 12 Meses"),
+        c("Variação Mensal", "Variação no Ano", "Variação em 12 Meses"),
         digits = 2,
         dec.mark = ","
+      ) %>%
+      formatStyle(
+        "Item",
+        target = "row",
+        fontWeight = styleEqual("Cesta", "bold"),
+        backgroundColor = styleEqual("Cesta", "#EEF4F8")
       )
   })
 
