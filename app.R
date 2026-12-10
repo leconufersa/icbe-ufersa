@@ -455,7 +455,7 @@ server <- function(input, output, session) {
       class = "display",
       thead(
         tr(
-          th(rowspan = 2, "Item"),
+          th(rowspan = 2, "Produto"),
           th(rowspan = 2, "Preço"),
           th(rowspan = 2, "Despesa"),
           th(rowspan = 2, "Participação"),
