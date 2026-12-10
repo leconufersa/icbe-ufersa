@@ -190,18 +190,18 @@ ui <- page_sidebar(
     ),
 
     # --------------------------------------------------------------------------
-    # ABA 2: ANÁLISE POR ITEM (TABELA ACIMA, GRÁFICO ABAIXO)
+    # ABA 2: ANÁLISE POR ITEM (TABELA + FILTRO LADO A LADO, GRÁFICO ABAIXO)
     # --------------------------------------------------------------------------
     nav_panel(
       "Análise por Item",
-      card(
-        full_screen = TRUE,
-        fillable = FALSE,
-        card_header(textOutput("titulo_tabela_itens")),
-        DTOutput("tabela_itens_mes")
-      ),
       layout_columns(
-        col_widths = c(3, 9),
+        col_widths = c(9, 3),
+        card(
+          full_screen = TRUE,
+          fillable = FALSE,
+          card_header(textOutput("titulo_tabela_itens")),
+          DTOutput("tabela_itens_mes")
+        ),
         card(
           fillable = FALSE,
           card_header("Filtros do Item"),
@@ -217,13 +217,13 @@ ui <- page_sidebar(
               "Variação 12 Meses (%)" = "12meses"
             )
           )
-        ),
-        card(
-          full_screen = TRUE,
-          fillable = FALSE,
-          card_header("Evolução Comparativa do Produto"),
-          plotlyOutput("plot_item_evolucao", height = "460px")
         )
+      ),
+      card(
+        full_screen = TRUE,
+        fillable = FALSE,
+        card_header("Evolução Comparativa do Produto"),
+        plotlyOutput("plot_item_evolucao", height = "480px")
       )
     ),
 
@@ -418,7 +418,7 @@ server <- function(input, output, session) {
       df_t,
       container = cabecalho,
       rownames = FALSE,
-      options = list(pageLength = 12, dom = "t")
+      options = list(pageLength = 12, dom = "t", scrollX = TRUE)
     ) %>%
       formatCurrency(c("Preço", "Despesa"), currency = "R$ ", mark = ".", dec.mark = ",") %>%
       formatPercentage(
