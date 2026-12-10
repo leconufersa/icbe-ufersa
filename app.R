@@ -180,7 +180,7 @@ ui <- page_sidebar(
       layout_column_wrap(
         width = 1/4,
         fill = FALSE,
-        value_box(title = "Custo da Cesta Esssencial Individual", value = textOutput("kpi_cesta"), theme = "primary"),
+        value_box(title = "Cesta Básica Esssencial Individual (CBEI)", value = textOutput("kpi_cesta"), theme = "primary"),
         value_box(title = "Variação Mensal", value = textOutput("kpi_var_mes"), theme = "info"),
         value_box(title = "Acumulado no Ano", value = textOutput("kpi_var_ano"), theme = "secondary"),
         value_box(title = "Acumulado 12 Meses", value = textOutput("kpi_var_12m"), theme = "warning")
@@ -255,7 +255,7 @@ ui <- page_sidebar(
         width = 1/4,
         fill = FALSE,
         value_box(
-          title = "Cesta Básica Essencial Familiar",
+          title = "Cesta Básica Essencial Familiar (CBEF)",
           value = textOutput("kpi_cbef"),
           theme = "primary"
         ),
