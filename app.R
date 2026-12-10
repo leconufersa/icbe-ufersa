@@ -337,8 +337,8 @@ server <- function(input, output, session) {
           ticksuffix = if (is_pct) "%" else "",
           gridcolor = "#F0F0F0"
         ),
-        legend = list(orientation = "h", x = 0, y = 1.13),
-        margin = list(l = 90, r = 25, t = 55, b = 45),
+        legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.18),
+        margin = list(l = 90, r = 25, t = 25, b = 85),
         hovermode = "x unified"
       )
   })
@@ -475,8 +475,8 @@ server <- function(input, output, session) {
           ticksuffix = if (is_pct) "%" else "",
           gridcolor = "#F0F0F0"
         ),
-        legend = list(orientation = "h", x = 0, y = 1.13),
-        margin = list(l = 90, r = 25, t = 55, b = 45),
+        legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.18),
+        margin = list(l = 90, r = 25, t = 25, b = 85),
         hovermode = "x unified"
       )
   })
@@ -525,8 +525,8 @@ server <- function(input, output, session) {
         title = list(text = paste("Localidade:", input$cidade), font = list(size = 14)),
         xaxis = list(title = "", gridcolor = "#F0F0F0"),
         yaxis = list(title = list(text = "Número de Cestas (CBEI)", standoff = 14), gridcolor = "#F0F0F0"),
-        legend = list(orientation = "h", x = 0, y = 1.13),
-        margin = list(l = 90, r = 25, t = 65, b = 45),
+        legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.18),
+        margin = list(l = 90, r = 25, t = 45, b = 85),
         hovermode = "x unified"
       )
   })
