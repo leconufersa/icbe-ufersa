@@ -432,7 +432,7 @@ server <- function(input, output, session) {
     df_itens_rows <- dados %>%
       filter(
         Cidade == input$cidade,
-        Subtipo == "Produto Alimentar",
+        Subtipo == "Item Alimentar",
         Data == mes_data(),
         Categoria %in% c("Preço", "Despesa", "Participação", "Variação", "Ano", "12meses")
       ) %>%
