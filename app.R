@@ -89,11 +89,11 @@ datas_disp   <- sort(unique(dados$Data))
 itens_disp   <- sort(unique(dados$Item[dados$Subtipo == "Item Alimentar"]))
 
 cores_cidades <- c(
-  "Geral" = "#0B3D91",
-  "Mossoró" = "#1F77B4",
-  "Angicos" = "#2CA02C",
-  "Caraúbas" = "#FF7F0E",
-  "Pau dos Ferros" = "#9467BD"
+  "Geral" = "#111111",          # Preto
+  "Mossoró" = "#1F77B4",        # Azul
+  "Angicos" = "#FF7F0E",        # Laranja
+  "Caraúbas" = "#9467BD",       # Lilás
+  "Pau dos Ferros" = "#2E8B57"  # Verde esmeralda
 )
 
 fmt_brl <- function(x) {
@@ -222,7 +222,7 @@ ui <- page_sidebar(
       card(
         full_screen = TRUE,
         fillable = FALSE,
-        card_header(textOutput("titulo_grafico_itens")),
+        card_header(textOutput("titulo_grafico_item")),
         plotlyOutput("plot_item_evolucao", height = "480px")
       ),
       card(
