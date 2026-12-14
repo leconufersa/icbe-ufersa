@@ -108,7 +108,7 @@ fmt_pct <- function(x) {
 # 2. INTERFACE DO DASHBOARD (UI)
 # ==============================================================================
 ui <- page_sidebar(
-  title = "Índice Cesta Básica Essencial (ICBE) - Laboratório de Engenharia Econômica/UFERSA",
+  title = "Painel de Dados Índice Cesta Básica Essencial (ICBE) - Laboratório de Engenharia Econômica/UFERSA",
   theme = bs_theme(version = 5, bootswatch = "flatly", primary = "#1B4965"),
   fillable = FALSE,
 
